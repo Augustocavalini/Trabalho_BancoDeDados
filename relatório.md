@@ -93,13 +93,13 @@ erDiagram
 #### Legendas da notação Mermaid ER
 
 | Notação | Significado                 | Exemplo                                              |
-| ------- | --------------------------- | ---------------------------------------------------- |
-| `\|\|`  | Um (exatamente um)          | Uma PROMOTION aplica-se a exatamente um NEIGHBORHOOD |
+| --------- | --------------------------- | ---------------------------------------------------- |
+| `\|\|`    | Um (exatamente um)          | Uma PROMOTION aplica-se a exatamente um NEIGHBORHOOD |
 | `o\{`   | Zero ou muitos              | Um NEIGHBORHOOD pode ter zero ou muitos LISTINGS     |
-| `\|\{`  | Um ou muitos                | Um USER cria um ou muitos BOOKINGS                   |
+| `\|\{`   | Um ou muitos                | Um USER cria um ou muitos BOOKINGS                   |
 | `}o`    | Muitos (no lado esquerdo)   | Muitas AMENITIES podem estar em um LISTING           |
-| `\}\|`  | Muitos-para-um              | Muitos LISTINGS estão em um NEIGHBORHOOD             |
-| `-`     | Relacionamento bidirecional | Conexão de ida e volta                               |
+| `\}\|`   | Muitos-para-um              | Muitos LISTINGS estão em um NEIGHBORHOOD            |
+| `-`     | Relacionamento bidirecional | Conexão de ida e volta                              |
 
 **Interpretação do diagrama do trabalho:**
 
@@ -318,121 +318,6 @@ CREATE
   (u4)-[:BOOKED]->(b2)-[:FOR]->(l2),
   (u3)-[:BOOKED]->(b3)-[:FOR]->(l3);
 ```
-
-#### Consultas
-
-1. **Listar anúncios por bairro**
-   - Objetivo: ver quais anúncios estão disponíveis em uma região específica.
-
-```cypher
-MATCH (l:Listing)-[:LOCATED_IN]->(n:Neighborhood {nome: 'Praia'})
-RETURN l.titulo, l.preco_noite;
-```
-
-![1769121194240](image/relatório/1769121194240.png)
-
-3. **Anúncios com Wi‑Fi e Piscina**
-   - Objetivo: filtrar anúncios com combinações de amenidades.
-
-```cypher
-MATCH (l:Listing)-[:HAS_AMENITY]->(:Amenity {nome: 'Wi-Fi'}),
-      (l)-[:HAS_AMENITY]->(:Amenity {nome: 'Piscina'})
-RETURN l.titulo;
-```
-
-![1769121239928](image/relatório/1769121239928.png)
-
-4. **Hóspedes que já reservaram com valor total > 500**
-   - Objetivo: identificar reservas de maior valor.
-
-```cypher
-MATCH (u:User)-[:BOOKED]->(b:Booking)
-WHERE b.total > 500
-RETURN u.nome, b.total;
-```
-
-![1769121286644](image/relatório/1769121286644.png)
-
-5. **Hosts e quantidade de anúncios**
-   - Objetivo: medir a oferta por anfitrião.
-
-```cypher
-MATCH (u:User)-[:HOSTS]->(l:Listing)
-RETURN u.nome, count(l) AS total_listings;
-```
-
-5. **Reservas por bairro**
-   - Objetivo: entender a demanda por região.
-
-```cypher
-MATCH (b:Booking)-[:FOR]->(l:Listing)-[:LOCATED_IN]->(n:Neighborhood)
-RETURN n.nome, count(b) AS reservas;
-```
-
-6. **Promoções ativas em uma data**
-   - Objetivo: saber quais bairros têm promoções ativas.
-
-```cypher
-WITH date('2024-07-15') AS d
-MATCH (p:Promotion)-[:APPLIES_TO]->(n:Neighborhood)
-WHERE p.inicio <= d AND p.fim >= d
-RETURN n.nome, p.percentual;
-```
-
-7. **Preço médio por bairro**
-   - Objetivo: comparar custo médio de diárias por região.
-
-```cypher
-MATCH (l:Listing)-[:LOCATED_IN]->(n:Neighborhood)
-RETURN n.nome, avg(l.preco_noite) AS preco_medio;
-```
-
-8. **Hóspedes que também são hosts**
-   - Objetivo: encontrar usuários com dupla função.
-
-```cypher
-MATCH (u:User)-[:HOSTS]->(:Listing), (u)-[:BOOKED]->(:Booking)
-RETURN DISTINCT u.nome;
-```
-
-9. **Anúncios mais baratos (top 2)**
-   - Objetivo: identificar opções econômicas.
-
-```cypher
-MATCH (l:Listing)
-RETURN l.titulo, l.preco_noite
-ORDER BY l.preco_noite ASC
-LIMIT 2;
-```
-
-10. **Amenidades mais populares**
-
-- Objetivo: descobrir quais facilidades aparecem mais.
-
-```cypher
-MATCH (l:Listing)-[:HAS_AMENITY]->(a:Amenity)
-RETURN a.nome, count(l) AS total_listings
-ORDER BY total_listings DESC;
-```
-
-11. **Anúncios mais próximos de uma coordenada**
-
-- Objetivo: simular busca por proximidade (geolocalização).
-
-```cypher
-WITH point({latitude: -22.90, longitude: -43.20}) AS userLoc
-MATCH (l:Listing)
-WITH l, point({latitude: l.lat, longitude: l.lng}) AS listingLoc, userLoc
-RETURN l.titulo, round(distance(userLoc, listingLoc)) AS distancia_m
-ORDER BY distancia_m ASC
-LIMIT 3;
-```
-
-#### Resultados esperados (exemplos)
-
-- Consulta 1: `Casa Praia — 350`
-- Consulta 3: `Diego — 1050`
-- Consulta 9: `Loft Centro — 180`, `Chalé Serra — 220`
 
 ---
 
@@ -771,47 +656,278 @@ db.promotions.insertMany([
 ]);
 ```
 
-#### Consultas (mínimo 10)
+## 6) Consultas
 
-1. **Listar anúncios do bairro Praia**
-   - Objetivo: filtrar anúncios por localização.
+Resumo executivo das pesquisas:
 
-```javascript
-db.listings.find(
-  { "localizacao.bairro": "Praia" },
-  { titulo: 1, preco_noite: 1, _id: 0 },
-);
+**Neo4j (12)**
+
+- **Preço x Amenidades** : Estatísticas de preço por quantidade de amenidades ligada à `Listing`.
+- **Comparação Hosts Premium vs Básicos** : Classifica hosts por diversidade de amenidades das listagens.
+- **Amenities por Host (por tipo)** : Frequência de cada amenidade por host via relacionamentos.
+- **Receita por Host** : Soma de `Booking.total` por host com `BOOKED → FOR → HOSTS`.
+- **Sazonalidade por Bairro** : Reservas e receita por mês e bairro.
+- **Eficácia de Promoções** : Reservas ocorridas durante promoções por bairro.
+- **Diversidade de Tipos por Host** : Quantos tipos distintos um host oferece.
+- **Preço por Bairro e Tipo** : Média de preço e contagem por bairro e tipo de imóvel.
+- **Hóspedes Fiéis por Host** : Hóspedes com mais de uma reserva no mesmo host.
+- **Listagens sem Piscina por Host** : Contagem de listagens de cada host sem amenidade “Piscina”.
+- **Buckets de Preço por Host** : Distribuição de listagens por faixa de preço para cada host.
+- **Bairro: Preço vs Qtd Amenidades** : Preço médio por bairro estratificado pela contagem de amenidades.
+
+**MongoDB (12)**
+
+- **Correlação Amenidades x Preço** : Agrupa por quantidade de amenidades e calcula preço médio, mínimo, máximo.
+- **Análise por Bairro** : Preço médio, min/max, quantidade de listagens e média de amenidades por bairro.
+- **Combinações Raras de Amenidades** : Identifica conjuntos de amenidades únicos com baixa frequência.
+- **Amenities por Host (por tipo)** : Conta quantas piscinas/AC/etc cada host tem nas suas listagens.
+- **Receita por Host** : Soma de `total` por host usando `bookings → listings`.
+- **Sazonalidade por Mês** : Contagem de reservas e receita agrupadas pelo mês do check-in.
+- **Impacto de Promoção** : Reservas durante janelas de promoção por bairro.
+- **Diversidade de Tipos por Host** : Número de tipos distintos hospedados por cada host.
+- **Preço por Tipo** : Estatísticas de preço por tipo de imóvel (apto/casa/chalé).
+- **Buckets de Preço por Bairro** : Distribuição de listagens por faixas de preço em cada bairro.
+- **Hóspedes Fiéis por Host** : Quantos hóspedes repetem reserva com o mesmo host.
+- **Tempo Médio de Estadia por Bairro** : Noites médias e reservas por bairro.
+
+Há intencionalmente temas similares presentes em ambos bancos como por exemplo: preço x amenidades, para existir uma comparação na forma das pesquisas
+
+### 6.1) Neo4j
+
+**1. Preço x Amenidades (estatísticas por quantidade de amenidades)**
+
+```cypher
+MATCH (l:Listing)
+OPTIONAL MATCH (l)-[:HAS_AMENITY]->(a:Amenity)
+WITH l, COUNT(a) AS qtdAmenidades
+RETURN
+  qtdAmenidades,
+  COUNT(l) AS qtdListagens,
+  AVG(l.preco_noite) AS precoMedio,
+  MIN(l.preco_noite) AS precoMin,
+  MAX(l.preco_noite) AS precoMax
+ORDER BY qtdAmenidades
 ```
 
-2. **Anúncios com Wi‑Fi e Piscina**
-   - Objetivo: filtrar anúncios com amenidades específicas.
 
-```javascript
-db.listings.find(
-  { amenidades: { $all: ["Wi-Fi", "Piscina"] } },
-  { titulo: 1, _id: 0 },
-);
+**2. Comparação de hosts (múltiplas amenidades vs básicas)**
+
+```cypher
+MATCH (u:User)-[:HOSTS]->(l:Listing)
+WHERE u.tipo IN ['host','host_guest']
+OPTIONAL MATCH (l)-[:HAS_AMENITY]->(a:Amenity)
+WITH u, COUNT(DISTINCT l) AS numListings, COUNT(DISTINCT a) AS totalAmenities
+RETURN
+  CASE
+    WHEN totalAmenities >= 3 THEN 'Premium'
+    WHEN totalAmenities = 2 THEN 'Confortável'
+    ELSE 'Básico' END AS nivelAmenidades,
+  COUNT(DISTINCT u) AS qtdHosts,
+  AVG(numListings) AS mediaListagensPerHost
+ORDER BY qtdHosts DESC
 ```
 
-3. **Reservas com total > 500**
-   - Objetivo: encontrar reservas de maior valor.
 
-```javascript
-db.bookings.find({ total: { $gt: 500 } });
+**3. Número de amenities por host (por tipo)**
+
+```cypher
+MATCH (u:User)-[:HOSTS]->(l:Listing)-[:HAS_AMENITY]->(a:Amenity)
+WHERE u.tipo IN ['host','host_guest']
+WITH u, a, COUNT(*) AS qtd
+RETURN u.id AS hostId, u.nome AS hostNome, COLLECT({amenidade: a.nome, qtd: qtd}) AS amenitiesCount
+ORDER BY hostId
 ```
 
-4. **Hosts com mais de um anúncio (agregação)**
-   - Objetivo: descobrir anfitriões com múltiplos anúncios.
+
+**4. Receita por host**
+
+```cypher
+MATCH (guest:User)-[:BOOKED]->(b:Booking)-[:FOR]->(l:Listing)<-[:HOSTS]-(host:User)
+RETURN host.id AS hostId, host.nome AS hostNome, SUM(b.total) AS receita, COUNT(b) AS reservas
+ORDER BY receita DESC
+```
+
+
+**5. Sazonalidade de reservas por bairro**
+
+```cypher
+MATCH (b:Booking)-[:FOR]->(l:Listing)-[:LOCATED_IN]->(n:Neighborhood)
+RETURN n.nome AS bairro, b.checkin.month AS mes, COUNT(b) AS reservas, SUM(b.total) AS receita
+ORDER BY bairro, mes
+```
+
+
+**6. Eficácia de promoções (reservas durante promoção)**
+
+```cypher
+MATCH (p:Promotion)-[:APPLIES_TO]->(n:Neighborhood)<-[:LOCATED_IN]-(l:Listing)
+MATCH (b:Booking)-[:FOR]->(l)
+WHERE b.checkin >= p.inicio AND b.checkin <= p.fim
+RETURN p.id AS promoId, n.nome AS bairro, COUNT(b) AS reservasDurantePromo
+ORDER BY reservasDurantePromo DESC
+```
+
+
+**7. Diversidade de tipos por host**
+
+```cypher
+MATCH (u:User)-[:HOSTS]->(l:Listing)
+RETURN u.id AS hostId, u.nome AS hostNome, SIZE(COLLECT(DISTINCT l.tipo)) AS diversidade, COLLECT(DISTINCT l.tipo) AS tipos
+ORDER BY diversidade DESC
+```
+
+
+**8. Preço por bairro e tipo**
+
+```cypher
+MATCH (l:Listing)-[:LOCATED_IN]->(n:Neighborhood)
+RETURN n.nome AS bairro, l.tipo AS tipo, AVG(l.preco_noite) AS precoMedio, COUNT(l) AS qtd
+ORDER BY bairro, tipo
+```
+
+
+**9. Hóspedes fiéis por host**
+
+```cypher
+MATCH (guest:User)-[:BOOKED]->(b:Booking)-[:FOR]->(l:Listing)<-[:HOSTS]-(host:User)
+WITH host, guest, COUNT(b) AS num
+WHERE num > 1
+RETURN host.id AS hostId, host.nome AS hostNome, COUNT(DISTINCT guest) AS qtdHospedesFieis
+ORDER BY qtdHospedesFieis DESC
+```
+
+
+**10. Listagens sem piscina (por host)**
+
+```cypher
+MATCH (host:User)-[:HOSTS]->(l:Listing)
+WHERE NOT (l)-[:HAS_AMENITY]->(:Amenity {nome:'Piscina'})
+RETURN host.id AS hostId, host.nome AS hostNome, COUNT(l) AS listagensSemPiscina
+ORDER BY listagensSemPiscina DESC
+```
+
+
+**11. Buckets de preço por host**
+
+```cypher
+MATCH (host:User)-[:HOSTS]->(l:Listing)
+WITH host,
+CASE WHEN l.preco_noite < 200 THEN '<200'
+     WHEN l.preco_noite <= 300 THEN '200-300'
+     ELSE '>300' END AS faixa
+RETURN host.id AS hostId, host.nome AS hostNome, faixa, COUNT(l) AS qtd
+ORDER BY hostNome, faixa
+```
+
+
+**12. Bairro: preço vs quantidade de amenidades**
+
+```cypher
+MATCH (l:Listing)-[:LOCATED_IN]->(n:Neighborhood)
+OPTIONAL MATCH (l)-[:HAS_AMENITY]->(a:Amenity)
+WITH n, l, COUNT(a) AS qtdAmenidades
+RETURN n.nome AS bairro, qtdAmenidades, AVG(l.preco_noite) AS precoMedio, COUNT(l) AS qtdListagens
+ORDER BY bairro, qtdAmenidades
+```
+
+
+---
+
+### 6.2) MongoDB
+
+**1. Correlação: Amenidades x Preço**
 
 ```javascript
 db.listings.aggregate([
-  { $group: { _id: "$hostId", total: { $sum: 1 } } },
-  { $match: { total: { $gt: 1 } } },
+  { $addFields: { qtdAmenidades: { $size: "$amenidades" } } },
+  {
+    $group: {
+      _id: "$qtdAmenidades",
+      qtdListagens: { $sum: 1 },
+      precoMedio: { $avg: "$preco_noite" },
+      precoMin: { $min: "$preco_noite" },
+      precoMax: { $max: "$preco_noite" },
+    },
+  },
+  { $sort: { _id: 1 } },
 ]);
 ```
 
-5. **Reservas por bairro**
-   - Objetivo: calcular demanda por região.
+
+**2. Análise por bairro (preço e amenidades)**
+
+```javascript
+db.listings.aggregate([
+  {
+    $group: {
+      _id: "$localizacao.bairro",
+      qtdListagens: { $sum: 1 },
+      precoMedio: { $avg: "$preco_noite" },
+      precoMin: { $min: "$preco_noite" },
+      precoMax: { $max: "$preco_noite" },
+      mediaAmenidades: { $avg: { $size: "$amenidades" } },
+    },
+  },
+  { $sort: { precoMedio: -1 } },
+]);
+```
+
+
+**3. Combinações raras de amenidades**
+
+```javascript
+db.listings.aggregate([
+  {
+    $addFields: {
+      amenidadesOrdenadas: { $sortArray: { input: "$amenidades", sortBy: 1 } },
+    },
+  },
+  {
+    $group: {
+      _id: "$amenidadesOrdenadas",
+      qtdListagens: { $sum: 1 },
+      hosts: { $addToSet: "$hostId" },
+      titulos: { $push: "$titulo" },
+    },
+  },
+  { $match: { qtdListagens: { $lt: 2 } } },
+  { $sort: { qtdListagens: 1 } },
+]);
+```
+
+
+**4. Número de amenities por host (por tipo de amenidade)**
+
+```javascript
+db.listings.aggregate([
+  { $unwind: "$amenidades" },
+  {
+    $group: {
+      _id: { hostId: "$hostId", amenidade: "$amenidades" },
+      qtd: { $sum: 1 },
+    },
+  },
+  {
+    $group: {
+      _id: "$_id.hostId",
+      amenitiesCount: { $push: { amenidade: "$_id.amenidade", qtd: "$qtd" } },
+    },
+  },
+  {
+    $lookup: {
+      from: "users",
+      localField: "_id",
+      foreignField: "_id",
+      as: "host",
+    },
+  },
+  { $unwind: "$host" },
+  { $project: { hostId: "$_id", hostNome: "$host.nome", amenitiesCount: 1 } },
+]);
+```
+
+
+**5. Receita por host**
 
 ```javascript
 db.bookings.aggregate([
@@ -824,107 +940,218 @@ db.bookings.aggregate([
     },
   },
   { $unwind: "$listing" },
-  { $group: { _id: "$listing.localizacao.bairro", reservas: { $sum: 1 } } },
+  {
+    $group: {
+      _id: "$listing.hostId",
+      reservas: { $sum: 1 },
+      receita: { $sum: "$total" },
+    },
+  },
+  { $sort: { receita: -1 } },
 ]);
 ```
 
-6. **Promoções ativas em uma data**
-   - Objetivo: encontrar promoções válidas em um período.
+![mongo-05](image/relatório/mongo-05.png)
+
+**6. Sazonalidade de reservas (por mês)**
 
 ```javascript
-db.promotions.find({
-  inicio: { $lte: ISODate("2024-07-15") },
-  fim: { $gte: ISODate("2024-07-15") },
-});
+db.bookings.aggregate([
+  { $addFields: { mes: { $month: "$checkin" } } },
+  {
+    $group: {
+      _id: "$mes",
+      reservas: { $sum: 1 },
+      receita: { $sum: "$total" },
+    },
+  },
+  { $sort: { _id: 1 } },
+]);
 ```
 
-7. **Preço médio por bairro**
-   - Objetivo: comparar custo médio de anúncios.
+
+**7. Impacto de promoção (reservas durante a promoção por bairro)**
+
+```javascript
+db.promotions.aggregate([
+  {
+    $lookup: {
+      from: "listings",
+      localField: "bairro",
+      foreignField: "localizacao.bairro",
+      as: "listings",
+    },
+  },
+  { $unwind: "$listings" },
+  {
+    $lookup: {
+      from: "bookings",
+      let: { listingId: "$listings._id", inicio: "$inicio", fim: "$fim" },
+      pipeline: [
+        {
+          $match: {
+            $expr: {
+              $and: [
+                { $eq: ["$listingId", "$$listingId"] },
+                { $gte: ["$checkin", "$$inicio"] },
+                { $lte: ["$checkin", "$$fim"] },
+              ],
+            },
+          },
+        },
+      ],
+      as: "bookingsPromocao",
+    },
+  },
+  {
+    $project: {
+      bairro: 1,
+      promoId: "$_id",
+      count: { $size: "$bookingsPromocao" },
+    },
+  },
+  {
+    $group: {
+      _id: { bairro: "$bairro", promoId: "$promoId" },
+      reservasDurantePromo: { $sum: "$count" },
+    },
+  },
+]);
+```
+
+
+**8. Diversidade de tipos por host**
 
 ```javascript
 db.listings.aggregate([
   {
     $group: {
-      _id: "$localizacao.bairro",
-      preco_medio: { $avg: "$preco_noite" },
+      _id: "$hostId",
+      tipos: { $addToSet: "$tipo" },
+      qtdListagens: { $sum: 1 },
     },
   },
+  { $addFields: { diversidade: { $size: "$tipos" } } },
+  { $sort: { diversidade: -1 } },
 ]);
 ```
 
-8. **Hóspedes que também são hosts**
-   - Objetivo: encontrar usuários com dupla função.
 
-```javascript
-db.bookings.aggregate([
-  { $group: { _id: "$userId" } },
-  {
-    $lookup: {
-      from: "listings",
-      localField: "_id",
-      foreignField: "hostId",
-      as: "hostListings",
-    },
-  },
-  { $match: { "hostListings.0": { $exists: true } } },
-]);
-```
-
-9. **Anúncios mais baratos (top 2)**
-   - Objetivo: identificar anúncios de menor preço.
-
-```javascript
-db.listings
-  .find({}, { titulo: 1, preco_noite: 1, _id: 0 })
-  .sort({ preco_noite: 1 })
-  .limit(2);
-```
-
-10. **Amenidades mais comuns**
-    - Objetivo: ver quais amenidades são mais frequentes.
+**9. Distribuição de preço por tipo**
 
 ```javascript
 db.listings.aggregate([
-  { $unwind: "$amenidades" },
-  { $group: { _id: "$amenidades", total_listings: { $sum: 1 } } },
-  { $sort: { total_listings: -1 } },
+  {
+    $group: {
+      _id: "$tipo",
+      qtd: { $sum: 1 },
+      precoMedio: { $avg: "$preco_noite" },
+      precoMin: { $min: "$preco_noite" },
+      precoMax: { $max: "$preco_noite" },
+    },
+  },
+  { $sort: { precoMedio: -1 } },
 ]);
 ```
 
-11. **Anúncios mais próximos (consulta geoespacial)**
-    - Objetivo: buscar anúncios perto de uma coordenada.
+
+**10. Buckets de preço por bairro**
 
 ```javascript
-// índice geoespacial
-db.listings.createIndex({ "localizacao.geo": "2dsphere" });
-
-// consulta por proximidade
-db.listings.find(
+db.listings.aggregate([
   {
-    "localizacao.geo": {
-      $near: {
-        $geometry: { type: "Point", coordinates: [-43.2, -22.9] },
-        $maxDistance: 50000,
+    $addFields: {
+      faixa: {
+        $switch: {
+          branches: [
+            { case: { $lt: ["$preco_noite", 200] }, then: "<200" },
+            {
+              case: {
+                $and: [
+                  { $gte: ["$preco_noite", 200] },
+                  { $lte: ["$preco_noite", 300] },
+                ],
+              },
+              then: "200-300",
+            },
+          ],
+          default: ">300",
+        },
       },
     },
   },
-  { titulo: 1, _id: 0 },
-);
+  {
+    $group: {
+      _id: { bairro: "$localizacao.bairro", faixa: "$faixa" },
+      qtdListagens: { $sum: 1 },
+      precoMedio: { $avg: "$preco_noite" },
+    },
+  },
+  { $sort: { "_id.bairro": 1, "_id.faixa": 1 } },
+]);
 ```
 
-#### Resultados esperados (exemplos)
 
-- Consulta 1: `Casa Praia — 350`
-- Consulta 3: reserva do usuário Diego (total 1050)
-- Consulta 9: `Loft Centro — 180`, `Chalé Serra — 220`
+**11. Hóspedes fiéis por host (repetem reserva)**
 
-## 6) Relatório (documentado)
+```javascript
+db.bookings.aggregate([
+  {
+    $lookup: {
+      from: "listings",
+      localField: "listingId",
+      foreignField: "_id",
+      as: "listing",
+    },
+  },
+  { $unwind: "$listing" },
+  {
+    $group: {
+      _id: { hostId: "$listing.hostId", userId: "$userId" },
+      reservas: { $sum: 1 },
+    },
+  },
+  { $match: { reservas: { $gt: 1 } } },
+  { $group: { _id: "$_id.hostId", hospedesFieis: { $sum: 1 } } },
+  { $sort: { hospedesFieis: -1 } },
+]);
+```
 
-Este documento cobre:
 
-- Modelagem para grafos e documentos.
-- Comandos de inserção.
-- Objetivo, comando e resultados esperados de consultas.
+**12. Tempo médio de estadia por bairro**
+
+```javascript
+db.bookings.aggregate([
+  {
+    $addFields: {
+      noites: {
+        $divide: [
+          { $subtract: ["$checkout", "$checkin"] },
+          1000 * 60 * 60 * 24,
+        ],
+      },
+    },
+  },
+  {
+    $lookup: {
+      from: "listings",
+      localField: "listingId",
+      foreignField: "_id",
+      as: "listing",
+    },
+  },
+  { $unwind: "$listing" },
+  {
+    $group: {
+      _id: "$listing.localizacao.bairro",
+      reservas: { $sum: 1 },
+      noitesMedias: { $avg: "$noites" },
+    },
+  },
+  { $sort: { noitesMedias: -1 } },
+]);
+```
+
 
 ## 7) Entrega (orientação)
 
@@ -944,12 +1171,3 @@ neo4j-admin database dump neo4j --to=neo4j.dump
 ```bash
 mongodump --db airbnb --out mongo_dump
 ```
-
----
-
-### Passo a passo alternativo (caso deseje personalizar)
-
-1. Atualize a lista de usuários, anúncios e bairros conforme seu grupo preferir.
-2. Ajuste amenidades e preços para ter consultas mais interessantes.
-3. Substitua os blocos `insertMany` e `CREATE` com os seus dados.
-4. Execute as consultas para gerar resultados reais no relatório.
