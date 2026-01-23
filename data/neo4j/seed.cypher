@@ -148,28 +148,3 @@ CREATE
   (u2)-[:BOOKED]->(b12)-[:FOR]->(l12),
   (u19)-[:BOOKED]->(b13)-[:FOR]->(l13),
   (u11)-[:BOOKED]->(b14)-[:FOR]->(l14);
-
-CREATE
-  (u1)-[:HOSTS]->(l1),
-  (u5)-[:HOSTS]->(l2),
-  (u3)-[:HOSTS]->(l3),
-
-  (l1)-[:LOCATED_IN]->(n1),
-  (l2)-[:LOCATED_IN]->(n2),
-  (l3)-[:LOCATED_IN]->(n3),
-
-  (l1)-[:HAS_AMENITY]->(a1),
-  (l1)-[:HAS_AMENITY]->(a3),
-  (l2)-[:HAS_AMENITY]->(a1),
-  (l2)-[:HAS_AMENITY]->(a2),
-  (l2)-[:HAS_AMENITY]->(a4),
-  (l3)-[:HAS_AMENITY]->(a1),
-  (l3)-[:HAS_AMENITY]->(a4),
-
-  (p1)-[:APPLIES_TO]->(n1),
-  (p2)-[:APPLIES_TO]->(n2),
-  (p3)-[:APPLIES_TO]->(n3),
-
-  (u2)-[:BOOKED]->(b1)-[:FOR]->(l1),
-  (u4)-[:BOOKED]->(b2)-[:FOR]->(l2),
-  (u3)-[:BOOKED]->(b3)-[:FOR]->(l3);

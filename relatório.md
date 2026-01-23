@@ -14,18 +14,18 @@
 ### Entidades principais
 
 - **Usuário**: pode ser anfitrião, hóspede ou ambos.
-- **Anúncio (Listing)**: quarto/casa disponível para aluguel.
+- **Anúncio**: quarto/casa disponível para aluguel.
 - **Bairro/Região**: localização do anúncio.
-- **Reserva (Booking)**: relação entre hóspede e anúncio, com datas e preço.
+- **Reserva**: relação entre hóspede e anúncio, com datas e preço.
 - **Amenidade**: Wi‑Fi, piscina, estacionamento, etc.
 - **Promoção**: descontos por região e período.
 
 ### Amostra de dados (tuplas lógicas)
 
-- Usuários: Alice (host), Bruno (guest), Carla (host/guest), Diego (guest), Elisa (host).
+- Usuários: Alice (host), Bruno (guest), Carla (host/guest), Diego (guest), Elisa (host), Felipe(host), Gabriela(guest), Henrique(host/guest), Isabela(guest), João(host), Karen(guest), Leonardo(guest), Mariana(host), Nicolas(guest), Olivia(host/guest), Paulo(guest), Quentin(host), Rafaela(guest), Samuel(guest), Thais(host)
 - Bairros: Centro, Praia, Serra.
-- Anúncios: Loft Centro, Casa Praia, Chalé Serra.
-- Reservas: Bruno no Loft; Diego na Casa; Carla no Chalé.
+- Anúncios: Loft Centro, Casa Praia, Chalé Serra, Apartamento Praia Vista, Casa Moderna Centro, Studio Praia Barato, Chalé Luxo Serra, Apartamento Centro Premium, Casa Praia Familiar, Chalé Serra Rustico, Penthouse Centro, Casa Praia Compartilhada, Cabana Serra Simples, Apartamento Centro Deluxe
+- Reservas: Bruno→Loft Centro, Diego→Casa Praia, Carla→Chalé Serra, Gabriela→Apto Praia Vista, Isabela→Casa Moderna Centro, Karen→Studio Praia Barato, Leonardo→Chalé Luxo Serra, Nicolas→Loft Centro, Paulo→Casa Praia Familiar, Rafaela→Chalé Serra Rustico, Henrique→Penthouse Centro, Bruno→Casa Praia Compartilhada, Samuel→Cabana Serra Simples, Karen→Apto Centro Deluxe.
 - Amenidades: Wi‑Fi, Piscina, Ar‑condicionado, Estacionamento.
 - Promoções: 10% Centro (baixa temporada), 15% Praia (feriado), 20% Serra (inverno).
 
@@ -93,13 +93,13 @@ erDiagram
 #### Legendas da notação Mermaid ER
 
 | Notação | Significado                 | Exemplo                                              |
-| --------- | --------------------------- | ---------------------------------------------------- |
-| `\|\|`    | Um (exatamente um)          | Uma PROMOTION aplica-se a exatamente um NEIGHBORHOOD |
+| ------- | --------------------------- | ---------------------------------------------------- |
+| `\|\|`  | Um (exatamente um)          | Uma PROMOTION aplica-se a exatamente um NEIGHBORHOOD |
 | `o\{`   | Zero ou muitos              | Um NEIGHBORHOOD pode ter zero ou muitos LISTINGS     |
-| `\|\{`   | Um ou muitos                | Um USER cria um ou muitos BOOKINGS                   |
+| `\|\{`  | Um ou muitos                | Um USER cria um ou muitos BOOKINGS                   |
 | `}o`    | Muitos (no lado esquerdo)   | Muitas AMENITIES podem estar em um LISTING           |
-| `\}\|`   | Muitos-para-um              | Muitos LISTINGS estão em um NEIGHBORHOOD            |
-| `-`     | Relacionamento bidirecional | Conexão de ida e volta                              |
+| `\}\|`  | Muitos-para-um              | Muitos LISTINGS estão em um NEIGHBORHOOD             |
+| `-`     | Relacionamento bidirecional | Conexão de ida e volta                               |
 
 **Interpretação do diagrama do trabalho:**
 
@@ -117,6 +117,155 @@ erDiagram
 
 ```cypher
 CREATE
+  (u1:User {id: 1, nome: 'Alice', tipo: 'host'}),
+  (u2:User {id: 2, nome: 'Bruno', tipo: 'guest'}),
+  (u3:User {id: 3, nome: 'Carla', tipo: 'host_guest'}),
+  (u4:User {id: 4, nome: 'Diego', tipo: 'guest'}),
+  (u5:User {id: 5, nome: 'Elisa', tipo: 'host'}),
+  (u6:User {id: 6, nome: 'Felipe', tipo: 'host'}),
+  (u7:User {id: 7, nome: 'Gabriela', tipo: 'guest'}),
+  (u8:User {id: 8, nome: 'Henrique', tipo: 'host_guest'}),
+  (u9:User {id: 9, nome: 'Isabela', tipo: 'guest'}),
+  (u10:User {id: 10, nome: 'Joao', tipo: 'host'}),
+  (u11:User {id: 11, nome: 'Karen', tipo: 'guest'}),
+  (u12:User {id: 12, nome: 'Leonardo', tipo: 'guest'}),
+  (u13:User {id: 13, nome: 'Mariana', tipo: 'host'}),
+  (u14:User {id: 14, nome: 'Nicolas', tipo: 'guest'}),
+  (u15:User {id: 15, nome: 'Olivia', tipo: 'host_guest'}),
+  (u16:User {id: 16, nome: 'Paulo', tipo: 'guest'}),
+  (u17:User {id: 17, nome: 'Quentin', tipo: 'host'}),
+  (u18:User {id: 18, nome: 'Rafaela', tipo: 'guest'}),
+  (u19:User {id: 19, nome: 'Samuel', tipo: 'guest'}),
+  (u20:User {id: 20, nome: 'Thais', tipo: 'host'}),
+
+  (n1:Neighborhood {id: 1, nome: 'Centro'}),
+  (n2:Neighborhood {id: 2, nome: 'Praia'}),
+  (n3:Neighborhood {id: 3, nome: 'Serra'}),
+
+  (a1:Amenity {id: 1, nome: 'Wi-Fi'}),
+  (a2:Amenity {id: 2, nome: 'Piscina'}),
+  (a3:Amenity {id: 3, nome: 'Ar-condicionado'}),
+  (a4:Amenity {id: 4, nome: 'Estacionamento'}),
+
+  (l1:Listing {id: 1, titulo: 'Loft Centro', tipo: 'apto', preco_noite: 180, lat: -21.76, lng: -43.35}),
+  (l2:Listing {id: 2, titulo: 'Casa Praia', tipo: 'casa', preco_noite: 350, lat: -23.00, lng: -43.50}),
+  (l3:Listing {id: 3, titulo: 'Chalé Serra', tipo: 'chale', preco_noite: 220, lat: -22.50, lng: -45.50}),
+  (l4:Listing {id: 4, titulo: 'Apartamento Praia Vista', tipo: 'apto', preco_noite: 280, lat: -23.05, lng: -43.48}),
+  (l5:Listing {id: 5, titulo: 'Casa Moderna Centro', tipo: 'casa', preco_noite: 320, lat: -21.74, lng: -43.38}),
+  (l6:Listing {id: 6, titulo: 'Studio Praia Barato', tipo: 'apto', preco_noite: 150, lat: -23.02, lng: -43.52}),
+  (l7:Listing {id: 7, titulo: 'Chalé Luxo Serra', tipo: 'chale', preco_noite: 450, lat: -22.48, lng: -45.48}),
+  (l8:Listing {id: 8, titulo: 'Apartamento Centro Premium', tipo: 'apto', preco_noite: 200, lat: -21.78, lng: -43.36}),
+  (l9:Listing {id: 9, titulo: 'Casa Praia Familiar', tipo: 'casa', preco_noite: 400, lat: -23.01, lng: -43.49}),
+  (l10:Listing {id: 10, titulo: 'Chalé Serra Rustico', tipo: 'chale', preco_noite: 190, lat: -22.52, lng: -45.52}),
+  (l11:Listing {id: 11, titulo: 'Penthouse Centro', tipo: 'apto', preco_noite: 550, lat: -21.75, lng: -43.34}),
+  (l12:Listing {id: 12, titulo: 'Casa Praia Compartilhada', tipo: 'casa', preco_noite: 250, lat: -23.04, lng: -43.51}),
+  (l13:Listing {id: 13, titulo: 'Cabana Serra Simples', tipo: 'chale', preco_noite: 130, lat: -22.49, lng: -45.51}),
+  (l14:Listing {id: 14, titulo: 'Apartamento Centro Deluxe', tipo: 'apto', preco_noite: 380, lat: -21.77, lng: -43.37}),
+
+  (p1:Promotion {id: 1, percentual: 10, inicio: date('2024-03-01'), fim: date('2024-04-30')}),
+  (p2:Promotion {id: 2, percentual: 15, inicio: date('2024-06-01'), fim: date('2024-06-15')}),
+  (p3:Promotion {id: 3, percentual: 20, inicio: date('2024-07-01'), fim: date('2024-08-31')}),
+
+  (b1:Booking {id: 1, checkin: date('2024-04-10'), checkout: date('2024-04-12'), total: 360}),
+  (b2:Booking {id: 2, checkin: date('2024-06-05'), checkout: date('2024-06-08'), total: 1050}),
+  (b3:Booking {id: 3, checkin: date('2024-07-10'), checkout: date('2024-07-12'), total: 440}),
+  (b4:Booking {id: 4, checkin: date('2024-05-15'), checkout: date('2024-05-18'), total: 840}),
+  (b5:Booking {id: 5, checkin: date('2024-08-01'), checkout: date('2024-08-03'), total: 640}),
+  (b6:Booking {id: 6, checkin: date('2024-03-20'), checkout: date('2024-03-22'), total: 300}),
+  (b7:Booking {id: 7, checkin: date('2024-07-15'), checkout: date('2024-07-18'), total: 1350}),
+  (b8:Booking {id: 8, checkin: date('2024-09-01'), checkout: date('2024-09-04'), total: 540}),
+  (b9:Booking {id: 9, checkin: date('2024-06-20'), checkout: date('2024-06-23'), total: 1200}),
+  (b10:Booking {id: 10, checkin: date('2024-08-10'), checkout: date('2024-08-12'), total: 380}),
+  (b11:Booking {id: 11, checkin: date('2024-05-05'), checkout: date('2024-05-08'), total: 1650}),
+  (b12:Booking {id: 12, checkin: date('2024-07-25'), checkout: date('2024-07-27'), total: 500}),
+  (b13:Booking {id: 13, checkin: date('2024-04-01'), checkout: date('2024-04-03'), total: 260}),
+  (b14:Booking {id: 14, checkin: date('2024-08-15'), checkout: date('2024-08-18'), total: 1140})
+
+CREATE
+  (u1)-[:HOSTS]->(l1),
+  (u5)-[:HOSTS]->(l2),
+  (u3)-[:HOSTS]->(l3),
+  (u6)-[:HOSTS]->(l4),
+  (u10)-[:HOSTS]->(l5),
+  (u8)-[:HOSTS]->(l6),
+  (u13)-[:HOSTS]->(l7),
+  (u17)-[:HOSTS]->(l8),
+  (u20)-[:HOSTS]->(l9),
+  (u6)-[:HOSTS]->(l10),
+  (u10)-[:HOSTS]->(l11),
+  (u5)-[:HOSTS]->(l12),
+  (u3)-[:HOSTS]->(l13),
+  (u1)-[:HOSTS]->(l14),
+
+  (l1)-[:LOCATED_IN]->(n1),
+  (l2)-[:LOCATED_IN]->(n2),
+  (l3)-[:LOCATED_IN]->(n3),
+  (l4)-[:LOCATED_IN]->(n2),
+  (l5)-[:LOCATED_IN]->(n1),
+  (l6)-[:LOCATED_IN]->(n2),
+  (l7)-[:LOCATED_IN]->(n3),
+  (l8)-[:LOCATED_IN]->(n1),
+  (l9)-[:LOCATED_IN]->(n2),
+  (l10)-[:LOCATED_IN]->(n3),
+  (l11)-[:LOCATED_IN]->(n1),
+  (l12)-[:LOCATED_IN]->(n2),
+  (l13)-[:LOCATED_IN]->(n3),
+  (l14)-[:LOCATED_IN]->(n1),
+
+  (l1)-[:HAS_AMENITY]->(a1),
+  (l1)-[:HAS_AMENITY]->(a3),
+  (l2)-[:HAS_AMENITY]->(a1),
+  (l2)-[:HAS_AMENITY]->(a2),
+  (l2)-[:HAS_AMENITY]->(a4),
+  (l3)-[:HAS_AMENITY]->(a1),
+  (l3)-[:HAS_AMENITY]->(a4),
+  (l4)-[:HAS_AMENITY]->(a1),
+  (l4)-[:HAS_AMENITY]->(a2),
+  (l4)-[:HAS_AMENITY]->(a3),
+  (l5)-[:HAS_AMENITY]->(a1),
+  (l5)-[:HAS_AMENITY]->(a3),
+  (l5)-[:HAS_AMENITY]->(a4),
+  (l6)-[:HAS_AMENITY]->(a1),
+  (l7)-[:HAS_AMENITY]->(a1),
+  (l7)-[:HAS_AMENITY]->(a2),
+  (l7)-[:HAS_AMENITY]->(a3),
+  (l7)-[:HAS_AMENITY]->(a4),
+  (l8)-[:HAS_AMENITY]->(a1),
+  (l8)-[:HAS_AMENITY]->(a3),
+  (l9)-[:HAS_AMENITY]->(a1),
+  (l9)-[:HAS_AMENITY]->(a2),
+  (l9)-[:HAS_AMENITY]->(a4),
+  (l9)-[:HAS_AMENITY]->(a3),
+  (l10)-[:HAS_AMENITY]->(a1),
+  (l11)-[:HAS_AMENITY]->(a1),
+  (l11)-[:HAS_AMENITY]->(a2),
+  (l11)-[:HAS_AMENITY]->(a3),
+  (l11)-[:HAS_AMENITY]->(a4),
+  (l12)-[:HAS_AMENITY]->(a1),
+  (l12)-[:HAS_AMENITY]->(a3),
+  (l13)-[:HAS_AMENITY]->(a1),
+  (l14)-[:HAS_AMENITY]->(a1),
+  (l14)-[:HAS_AMENITY]->(a3),
+  (l14)-[:HAS_AMENITY]->(a4),
+
+  (p1)-[:APPLIES_TO]->(n1),
+  (p2)-[:APPLIES_TO]->(n2),
+  (p3)-[:APPLIES_TO]->(n3),
+
+  (u2)-[:BOOKED]->(b1)-[:FOR]->(l1),
+  (u4)-[:BOOKED]->(b2)-[:FOR]->(l2),
+  (u3)-[:BOOKED]->(b3)-[:FOR]->(l3),
+  (u7)-[:BOOKED]->(b4)-[:FOR]->(l4),
+  (u9)-[:BOOKED]->(b5)-[:FOR]->(l5),
+  (u11)-[:BOOKED]->(b6)-[:FOR]->(l6),
+  (u12)-[:BOOKED]->(b7)-[:FOR]->(l7),
+  (u14)-[:BOOKED]->(b8)-[:FOR]->(l1),
+  (u16)-[:BOOKED]->(b9)-[:FOR]->(l9),
+  (u18)-[:BOOKED]->(b10)-[:FOR]->(l10),
+  (u8)-[:BOOKED]->(b11)-[:FOR]->(l11),
+  (u2)-[:BOOKED]->(b12)-[:FOR]->(l12),
+  (u19)-[:BOOKED]->(b13)-[:FOR]->(l13),
+  (u11)-[:BOOKED]->(b14)-[:FOR]->(l14);CREATE
   (u1:User {id: 1, nome: 'Alice', tipo: 'host'}),
   (u2:User {id: 2, nome: 'Bruno', tipo: 'guest'}),
   (u3:User {id: 3, nome: 'Carla', tipo: 'host_guest'}),
@@ -293,27 +442,42 @@ LIMIT 3;
 
 ```javascript
 // users
-insertMany([
-  { _id: 1, nome: "Alice", tipo: "host" },
-  { _id: 2, nome: "Bruno", tipo: "guest" },
-  { _id: 3, nome: "Carla", tipo: "host_guest" },
-  { _id: 4, nome: "Diego", tipo: "guest" },
-  { _id: 5, nome: "Elisa", tipo: "host" },
+db.users.insertMany([
+  { _id: 1, nome: "Alice", tipo: "host", email: "alice@airbnb.com" },
+  { _id: 2, nome: "Bruno", tipo: "guest", email: "bruno@airbnb.com" },
+  { _id: 3, nome: "Carla", tipo: "host_guest", email: "carla@airbnb.com" },
+  { _id: 4, nome: "Diego", tipo: "guest", email: "diego@airbnb.com" },
+  { _id: 5, nome: "Elisa", tipo: "host", email: "elisa@airbnb.com" },
+  { _id: 6, nome: "Felipe", tipo: "host", email: "felipe@airbnb.com" },
+  { _id: 7, nome: "Gabriela", tipo: "guest", email: "gabriela@airbnb.com" },
+  {
+    _id: 8,
+    nome: "Henrique",
+    tipo: "host_guest",
+    email: "henrique@airbnb.com",
+  },
+  { _id: 9, nome: "Isabela", tipo: "guest", email: "isabela@airbnb.com" },
+  { _id: 10, nome: "João", tipo: "host", email: "joao@airbnb.com" },
+  { _id: 11, nome: "Karen", tipo: "guest", email: "karen@airbnb.com" },
+  { _id: 12, nome: "Leonardo", tipo: "guest", email: "leonardo@airbnb.com" },
+  { _id: 13, nome: "Mariana", tipo: "host", email: "mariana@airbnb.com" },
+  { _id: 14, nome: "Nicolas", tipo: "guest", email: "nicolas@airbnb.com" },
+  { _id: 15, nome: "Olivia", tipo: "host_guest", email: "olivia@airbnb.com" },
+  { _id: 16, nome: "Paulo", tipo: "guest", email: "paulo@airbnb.com" },
+  { _id: 17, nome: "Quentin", tipo: "host", email: "quentin@airbnb.com" },
+  { _id: 18, nome: "Rafaela", tipo: "guest", email: "rafaela@airbnb.com" },
+  { _id: 19, nome: "Samuel", tipo: "guest", email: "samuel@airbnb.com" },
+  { _id: 20, nome: "Thais", tipo: "host", email: "thais@airbnb.com" },
 ]);
 
 // listings
-insertMany([
+db.listings.insertMany([
   {
     _id: 1,
     titulo: "Loft Centro",
     tipo: "apto",
     preco_noite: 180,
-    localizacao: {
-      bairro: "Centro",
-      lat: -21.76,
-      lng: -43.35,
-      geo: { type: "Point", coordinates: [-43.35, -21.76] },
-    },
+    localizacao: { bairro: "Centro" },
     amenidades: ["Wi-Fi", "Ar-condicionado"],
     hostId: 1,
   },
@@ -322,12 +486,7 @@ insertMany([
     titulo: "Casa Praia",
     tipo: "casa",
     preco_noite: 350,
-    localizacao: {
-      bairro: "Praia",
-      lat: -23.0,
-      lng: -43.5,
-      geo: { type: "Point", coordinates: [-43.5, -23.0] },
-    },
+    localizacao: { bairro: "Praia" },
     amenidades: ["Wi-Fi", "Piscina", "Estacionamento"],
     hostId: 5,
   },
@@ -336,19 +495,113 @@ insertMany([
     titulo: "Chalé Serra",
     tipo: "chale",
     preco_noite: 220,
-    localizacao: {
-      bairro: "Serra",
-      lat: -22.5,
-      lng: -45.5,
-      geo: { type: "Point", coordinates: [-45.5, -22.5] },
-    },
+    localizacao: { bairro: "Serra" },
     amenidades: ["Wi-Fi", "Estacionamento"],
     hostId: 3,
+  },
+  {
+    _id: 4,
+    titulo: "Apartamento Praia Vista",
+    tipo: "apto",
+    preco_noite: 280,
+    localizacao: { bairro: "Praia" },
+    amenidades: ["Wi-Fi", "Piscina"],
+    hostId: 6,
+  },
+  {
+    _id: 5,
+    titulo: "Casa Moderna Centro",
+    tipo: "casa",
+    preco_noite: 320,
+    localizacao: { bairro: "Centro" },
+    amenidades: ["Wi-Fi", "Ar-condicionado", "Estacionamento"],
+    hostId: 10,
+  },
+  {
+    _id: 6,
+    titulo: "Studio Praia Barato",
+    tipo: "apto",
+    preco_noite: 150,
+    localizacao: { bairro: "Praia" },
+    amenidades: ["Wi-Fi"],
+    hostId: 8,
+  },
+  {
+    _id: 7,
+    titulo: "Chalé Luxo Serra",
+    tipo: "chale",
+    preco_noite: 450,
+    localizacao: { bairro: "Serra" },
+    amenidades: ["Wi-Fi", "Piscina", "Ar-condicionado", "Estacionamento"],
+    hostId: 13,
+  },
+  {
+    _id: 8,
+    titulo: "Apartamento Centro Premium",
+    tipo: "apto",
+    preco_noite: 200,
+    localizacao: { bairro: "Centro" },
+    amenidades: ["Wi-Fi", "Ar-condicionado"],
+    hostId: 17,
+  },
+  {
+    _id: 9,
+    titulo: "Casa Praia Familiar",
+    tipo: "casa",
+    preco_noite: 400,
+    localizacao: { bairro: "Praia" },
+    amenidades: ["Wi-Fi", "Piscina", "Estacionamento", "Ar-condicionado"],
+    hostId: 20,
+  },
+  {
+    _id: 10,
+    titulo: "Chalé Serra Rustico",
+    tipo: "chale",
+    preco_noite: 190,
+    localizacao: { bairro: "Serra" },
+    amenidades: ["Wi-Fi"],
+    hostId: 6,
+  },
+  {
+    _id: 11,
+    titulo: "Penthouse Centro",
+    tipo: "apto",
+    preco_noite: 550,
+    localizacao: { bairro: "Centro" },
+    amenidades: ["Wi-Fi", "Piscina", "Ar-condicionado", "Estacionamento"],
+    hostId: 10,
+  },
+  {
+    _id: 12,
+    titulo: "Casa Praia Compartilhada",
+    tipo: "casa",
+    preco_noite: 250,
+    localizacao: { bairro: "Praia" },
+    amenidades: ["Wi-Fi", "Ar-condicionado"],
+    hostId: 5,
+  },
+  {
+    _id: 13,
+    titulo: "Cabana Serra Simples",
+    tipo: "chale",
+    preco_noite: 130,
+    localizacao: { bairro: "Serra" },
+    amenidades: ["Wi-Fi"],
+    hostId: 3,
+  },
+  {
+    _id: 14,
+    titulo: "Apartamento Centro Deluxe",
+    tipo: "apto",
+    preco_noite: 380,
+    localizacao: { bairro: "Centro" },
+    amenidades: ["Wi-Fi", "Ar-condicionado", "Estacionamento"],
+    hostId: 1,
   },
 ]);
 
 // bookings
-insertMany([
+db.bookings.insertMany([
   {
     _id: 1,
     userId: 2,
@@ -373,10 +626,82 @@ insertMany([
     checkout: ISODate("2024-07-12"),
     total: 440,
   },
+  {
+    _id: 4,
+    userId: 7,
+    listingId: 4,
+    checkin: ISODate("2024-05-15"),
+    checkout: ISODate("2024-05-18"),
+    total: 840,
+  },
+  {
+    _id: 5,
+    userId: 9,
+    listingId: 5,
+    checkin: ISODate("2024-08-01"),
+    checkout: ISODate("2024-08-03"),
+    total: 640,
+  },
+  {
+    _id: 7,
+    userId: 12,
+    listingId: 7,
+    checkin: ISODate("2024-07-15"),
+    checkout: ISODate("2024-07-18"),
+    total: 1350,
+  },
+  {
+    _id: 8,
+    userId: 14,
+    listingId: 1,
+    checkin: ISODate("2024-09-01"),
+    checkout: ISODate("2024-09-04"),
+    total: 540,
+  },
+  {
+    _id: 9,
+    userId: 16,
+    listingId: 9,
+    checkin: ISODate("2024-06-20"),
+    checkout: ISODate("2024-06-23"),
+    total: 1200,
+  },
+  {
+    _id: 10,
+    userId: 18,
+    listingId: 10,
+    checkin: ISODate("2024-08-10"),
+    checkout: ISODate("2024-08-12"),
+    total: 380,
+  },
+  {
+    _id: 12,
+    userId: 2,
+    listingId: 12,
+    checkin: ISODate("2024-07-25"),
+    checkout: ISODate("2024-07-27"),
+    total: 500,
+  },
+  {
+    _id: 13,
+    userId: 19,
+    listingId: 13,
+    checkin: ISODate("2024-04-01"),
+    checkout: ISODate("2024-04-03"),
+    total: 260,
+  },
+  {
+    _id: 14,
+    userId: 11,
+    listingId: 14,
+    checkin: ISODate("2024-08-15"),
+    checkout: ISODate("2024-08-18"),
+    total: 1140,
+  },
 ]);
 
 // amenities
-insertMany([
+db.amenities.insertMany([
   {
     _id: 1,
     nome: "Wi-Fi",
@@ -396,7 +721,7 @@ insertMany([
 ]);
 
 // neighborhoods
-insertMany([
+db.neighborhoods.insertMany([
   {
     _id: 1,
     nome: "Centro",
@@ -421,7 +746,7 @@ insertMany([
 ]);
 
 // promotions
-insertMany([
+db.promotions.insertMany([
   {
     _id: 1,
     bairro: "Centro",
