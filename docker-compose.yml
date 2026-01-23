@@ -1,0 +1,52 @@
+# Docker Compose: arquivo que define e gerencia múltiplos containers Docker
+# Aqui vamos subir Neo4j e MongoDB de uma vez só
+
+version: '3.8'
+
+services:
+  # Serviço 1: Neo4j (banco de grafos)
+  neo4j:
+    image: neo4j:latest  # Baixa a imagem oficial do Neo4j
+    container_name: airbnb-neo4j  # Nome do container
+    ports:
+      - "7474:7474"  # Porta HTTP para acessar interface web
+      - "7687:7687"  # Porta Bolt para conexões de aplicações
+    environment:
+      # Credenciais de acesso (usuário: neo4j, senha: password)
+      - NEO4J_AUTH=neo4j/password
+    volumes:
+      # Mapeia a pasta local para dentro do container
+      # Permite carregar dados facilmente
+      - ./data/neo4j:/import
+      # Persiste os dados mesmo se o container for deletado
+      - neo4j-data:/data
+    networks:
+      - airbnb-network
+
+  # Serviço 2: MongoDB (banco de documentos)
+  mongodb:
+    image: mongo:latest  # Baixa a imagem oficial do MongoDB
+    container_name: airbnb-mongodb  # Nome do container
+    ports:
+      - "27017:27017"  # Porta padrão do MongoDB
+    environment:
+      # Credenciais de acesso (usuário: root, senha: password)
+      - MONGO_INITDB_ROOT_USERNAME=root
+      - MONGO_INITDB_ROOT_PASSWORD=password
+    volumes:
+      # Mapeia a pasta local para dentro do container
+      - ./data/mongoDB:/docker-entrypoint-initdb.d
+      # Persiste os dados mesmo se o container for deletado
+      - mongodb-data:/data/db
+    networks:
+      - airbnb-network
+
+# Volumes: armazenamento persistente (dados não somem ao parar containers)
+volumes:
+  neo4j-data:
+  mongodb-data:
+
+# Network: permite que os containers se comuniquem entre si
+networks:
+  airbnb-network:
+    driver: bridge

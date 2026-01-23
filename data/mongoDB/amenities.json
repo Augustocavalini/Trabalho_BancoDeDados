@@ -1,0 +1,6 @@
+[
+  {"_id":1,"nome":"Wi-Fi","descricao":"Conexão de internet de alta velocidade"},
+  {"_id":2,"nome":"Piscina","descricao":"Piscina para uso dos hóspedes"},
+  {"_id":3,"nome":"Ar-condicionado","descricao":"Ar-condicionado em todos os cômodos"},
+  {"_id":4,"nome":"Estacionamento","descricao":"Garagem ou estacionamento gratuito"}
+]

@@ -1,0 +1,16 @@
+[
+  {"_id":1,"titulo":"Loft Centro","tipo":"apto","preco_noite":180,"localizacao":{"bairro":"Centro"},"amenidades":["Wi-Fi","Ar-condicionado"],"hostId":1},
+  {"_id":2,"titulo":"Casa Praia","tipo":"casa","preco_noite":350,"localizacao":{"bairro":"Praia"},"amenidades":["Wi-Fi","Piscina","Estacionamento"],"hostId":5},
+  {"_id":3,"titulo":"Chalé Serra","tipo":"chale","preco_noite":220,"localizacao":{"bairro":"Serra"},"amenidades":["Wi-Fi","Estacionamento"],"hostId":3},
+  {"_id":4,"titulo":"Apartamento Praia Vista","tipo":"apto","preco_noite":280,"localizacao":{"bairro":"Praia"},"amenidades":["Wi-Fi","Piscina"],"hostId":6},
+  {"_id":5,"titulo":"Casa Moderna Centro","tipo":"casa","preco_noite":320,"localizacao":{"bairro":"Centro"},"amenidades":["Wi-Fi","Ar-condicionado","Estacionamento"],"hostId":10},
+  {"_id":6,"titulo":"Studio Praia Barato","tipo":"apto","preco_noite":150,"localizacao":{"bairro":"Praia"},"amenidades":["Wi-Fi"],"hostId":8},
+  {"_id":7,"titulo":"Chalé Luxo Serra","tipo":"chale","preco_noite":450,"localizacao":{"bairro":"Serra"},"amenidades":["Wi-Fi","Piscina","Ar-condicionado","Estacionamento"],"hostId":13},
+  {"_id":8,"titulo":"Apartamento Centro Premium","tipo":"apto","preco_noite":200,"localizacao":{"bairro":"Centro"},"amenidades":["Wi-Fi","Ar-condicionado"],"hostId":17},
+  {"_id":9,"titulo":"Casa Praia Familiar","tipo":"casa","preco_noite":400,"localizacao":{"bairro":"Praia"},"amenidades":["Wi-Fi","Piscina","Estacionamento","Ar-condicionado"],"hostId":20},
+  {"_id":10,"titulo":"Chalé Serra Rustico","tipo":"chale","preco_noite":190,"localizacao":{"bairro":"Serra"},"amenidades":["Wi-Fi"],"hostId":6},
+  {"_id":11,"titulo":"Penthouse Centro","tipo":"apto","preco_noite":550,"localizacao":{"bairro":"Centro"},"amenidades":["Wi-Fi","Piscina","Ar-condicionado","Estacionamento"],"hostId":10},
+  {"_id":12,"titulo":"Casa Praia Compartilhada","tipo":"casa","preco_noite":250,"localizacao":{"bairro":"Praia"},"amenidades":["Wi-Fi","Ar-condicionado"],"hostId":5},
+  {"_id":13,"titulo":"Cabana Serra Simples","tipo":"chale","preco_noite":130,"localizacao":{"bairro":"Serra"},"amenidades":["Wi-Fi"],"hostId":3},
+  {"_id":14,"titulo":"Apartamento Centro Deluxe","tipo":"apto","preco_noite":380,"localizacao":{"bairro":"Centro"},"amenidades":["Wi-Fi","Ar-condicionado","Estacionamento"],"hostId":1}
+]

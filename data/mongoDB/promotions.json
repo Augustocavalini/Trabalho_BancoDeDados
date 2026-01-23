@@ -1,0 +1,5 @@
+[
+  {"_id":1,"bairro":"Centro","percentual":10,"inicio":{"$date":"2024-03-01T00:00:00.000Z"},"fim":{"$date":"2024-04-30T00:00:00.000Z"}},
+  {"_id":2,"bairro":"Praia","percentual":15,"inicio":{"$date":"2024-06-01T00:00:00.000Z"},"fim":{"$date":"2024-06-15T00:00:00.000Z"}},
+  {"_id":3,"bairro":"Serra","percentual":20,"inicio":{"$date":"2024-07-01T00:00:00.000Z"},"fim":{"$date":"2024-08-31T00:00:00.000Z"}}
+]

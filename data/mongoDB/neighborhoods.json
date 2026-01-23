@@ -1,0 +1,5 @@
+[
+  {"_id":1,"nome":"Centro","descricao":"Região central da cidade","lat":-21.76,"lng":-43.35},
+  {"_id":2,"nome":"Praia","descricao":"Região litorânea","lat":-23.0,"lng":-43.5},
+  {"_id":3,"nome":"Serra","descricao":"Região serrana","lat":-22.5,"lng":-45.5}
+]

@@ -1,0 +1,22 @@
+[
+  {"_id":1,"nome":"Alice","tipo":"host","email":"alice@airbnb.com"},
+  {"_id":2,"nome":"Bruno","tipo":"guest","email":"bruno@airbnb.com"},
+  {"_id":3,"nome":"Carla","tipo":"host_guest","email":"carla@airbnb.com"},
+  {"_id":4,"nome":"Diego","tipo":"guest","email":"diego@airbnb.com"},
+  {"_id":5,"nome":"Elisa","tipo":"host","email":"elisa@airbnb.com"},
+  {"_id":6,"nome":"Felipe","tipo":"host","email":"felipe@airbnb.com"},
+  {"_id":7,"nome":"Gabriela","tipo":"guest","email":"gabriela@airbnb.com"},
+  {"_id":8,"nome":"Henrique","tipo":"host_guest","email":"henrique@airbnb.com"},
+  {"_id":9,"nome":"Isabela","tipo":"guest","email":"isabela@airbnb.com"},
+  {"_id":10,"nome":"João","tipo":"host","email":"joao@airbnb.com"},
+  {"_id":11,"nome":"Karen","tipo":"guest","email":"karen@airbnb.com"},
+  {"_id":12,"nome":"Leonardo","tipo":"guest","email":"leonardo@airbnb.com"},
+  {"_id":13,"nome":"Mariana","tipo":"host","email":"mariana@airbnb.com"},
+  {"_id":14,"nome":"Nicolas","tipo":"guest","email":"nicolas@airbnb.com"},
+  {"_id":15,"nome":"Olivia","tipo":"host_guest","email":"olivia@airbnb.com"},
+  {"_id":16,"nome":"Paulo","tipo":"guest","email":"paulo@airbnb.com"},
+  {"_id":17,"nome":"Quentin","tipo":"host","email":"quentin@airbnb.com"},
+  {"_id":18,"nome":"Rafaela","tipo":"guest","email":"rafaela@airbnb.com"},
+  {"_id":19,"nome":"Samuel","tipo":"guest","email":"samuel@airbnb.com"},
+  {"_id":20,"nome":"Thais","tipo":"host","email":"thais@airbnb.com"}
+]
