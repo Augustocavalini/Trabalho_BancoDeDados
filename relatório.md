@@ -675,20 +675,19 @@ Resumo executivo das pesquisas:
 - **Buckets de Preço por Host** : Distribuição de listagens por faixa de preço para cada host.
 - **Bairro: Preço vs Qtd Amenidades** : Preço médio por bairro estratificado pela contagem de amenidades.
 
-**MongoDB (12)**
+**MongoDB (11)**
 
 - **Correlação Amenidades x Preço** : Agrupa por quantidade de amenidades e calcula preço médio, mínimo, máximo.
 - **Análise por Bairro** : Preço médio, min/max, quantidade de listagens e média de amenidades por bairro.
 - **Combinações Raras de Amenidades** : Identifica conjuntos de amenidades únicos com baixa frequência.
 - **Performance por Tipo** : Receita total, média e ocupação por tipo de imóvel.
 - **Bairros em Alta** : Taxa de ocupação real por bairro (sem sobreposição de reservas).
-- **Ciclo de Vida** : Tempo até primeira reserva por host e rapidez de monetização.
+- **Filtrar por Faixa de Preço** : Busca imóveis na faixa de 200-350 reais.
 - **Segmentação de Mercado** : Clusters de imóveis por preço + amenidades (Budget/Médio/Luxo).
 - **Rentabilidade por Amenidade** : Qual amenidade contribui mais para receita total.
-- **Anomalias de Pricing** : Imóveis com preço fora do padrão para seu tipo/bairro.
+- **Mínimo de Amenidades** : Busca imóveis com pelo menos 2 amenidades ordenados por preço.
 - **Hosts Diversificados** : Portfólio em múltiplos tipos e bairros com métricas de eficiência.
-- **Imóveis Similares (Clustering)** : Agrupa imóveis por padrões de estrutura (preço, amenidades, localização).
-- **Oportunidades** : Bairros subutilizados com potencial de crescimento.
+- **Wi-Fi Premium** : Lista imóveis com Wi-Fi e preço superior a 200 reais.
 
 Há intencionalmente temas similares presentes em ambos bancos como por exemplo: preço x amenidades, para existir uma comparação na forma das pesquisas
 
@@ -732,21 +731,19 @@ ORDER BY qtdHosts DESC
 
 ![1769212063739](image/relatório/1769212063739.png)
 
-**3. Taxa de ocupação por listagem (reservas / possíveis)**
+**3. Ocupação por listagem**
 
 ```cypher
-WITH date("2026-01-01") AS mStart, date("2026-02-01") AS mEnd
 MATCH (l:Listing)
-OPTIONAL MATCH (guest:User)-[:BOOKED]->(b:Booking)-[:FOR]->(l)
-WITH l, mStart, mEnd, duration.between(mStart, mEnd).days AS days, b
-WITH l, days,
-     SUM(CASE WHEN b.checkin < mEnd AND b.checkout > mStart THEN 1 ELSE 0 END) AS reservasPeriodo
+OPTIONAL MATCH (b:Booking)-[:FOR]->(l)
 RETURN l.id AS listingId,
        l.titulo AS titulo,
-       reservasPeriodo,
-       round(100.0 * toFloat(reservasPeriodo) / toFloat(days), 2) AS ocupacao_pct
-ORDER BY ocupacao_pct DESC
+       COUNT(b) AS reservasExistentes,
+       CASE WHEN COUNT(b) = 0 THEN "Disponível" ELSE "Indisponível" END AS statusDisponibilidade
+ORDER BY statusDisponibilidade DESC
 ```
+
+![1769217854314](image/relatório/1769217854314.png)
 
 **4. Receita por host**
 
@@ -800,15 +797,17 @@ ORDER BY bairro, tipo
 
 ![1769212687831](image/relatório/1769212687831.png)
 
-**9. Hóspedes fiéis por host**
+**9. Hóspedes por host**
 
 ```cypher
-MATCH (guest:User)-[:BOOKED]->(b:Booking)-[:FOR]->(l:Listing)<-[:HOSTS]-(host:User)
-WITH host, guest, COUNT(b) AS num
-WHERE num > 1
-RETURN host.id AS hostId, host.nome AS hostNome, COUNT(DISTINCT guest) AS qtdHospedesFieis
-ORDER BY qtdHospedesFieis DESC
+MATCH (u:User)-[:BOOKED]->(b:Booking)-[:FOR]->(l:Listing)<-[:HOSTS]-(host:User)
+WITH host, COUNT(b) AS numReservas, COLLECT(DISTINCT u) AS guests
+WHERE numReservas > 1
+RETURN host.id AS hostId, host.nome AS hostNome, SIZE(guests) AS qtdHóspedes
+ORDER BY qtdHóspedes DESC
 ```
+
+![1769218101306](image/relatório/1769218101306.png)
 
 **10. Listagens sem piscina (por host)**
 
@@ -989,39 +988,17 @@ db.listings.aggregate([
 
 ![1769216260902](image/relatório/1769216260902.png)
 
-**6. Ciclo de vida (tempo até primeira reserva)**
+**6. Filtrar listings por faixa de preço (200-350)**
 
 ```javascript
-db.listings.aggregate([
-  {
-    $lookup: {
-      from: "bookings",
-      localField: "_id",
-      foreignField: "listingId",
-      as: "bookings",
-    },
-  },
-  {
-    $addFields: {
-      primeiraReserva: { $min: "$bookings.checkin" },
-    },
-  },
-  { $match: { primeiraReserva: { $ne: null } } },
-  {
-    $group: {
-      _id: "$hostId",
-      qtdListagens: { $sum: 1 },
-      primeiraReservaMedia: { $avg: "$primeiraReserva" },
-      listadoMenos30dias: {
-        $sum: {
-          $cond: [{ $lte: [{ $dayOfMonth: "$primeiraReserva" }, 30] }, 1, 0],
-        },
-      },
-    },
-  },
-  { $sort: { primeiraReservaMedia: 1 } },
-]);
+db.listings
+  .find({
+    preco_noite: { $gte: 200, $lte: 350 },
+  })
+  .sort({ preco_noite: 1 });
 ```
+
+![1769218925318](image/relatório/1769218925318.png)
 
 **7. Segmentação de mercado (clusters de imóveis)**
 
@@ -1131,22 +1108,17 @@ db.listings.aggregate([
 
 ![1769216409062](image/relatório/1769216409062.png)
 
-**9. Anomalias de pricing (imóveis com preço inconsistente)**
+**9. Buscar listings com mínimo de 2 amenidades ordenados por preço**
 
 ```javascript
 db.listings.aggregate([
-  {
-    $group: {
-      _id: { tipo: "$tipo", bairro: "$localizacao.bairro" },
-      precoMedio: { $avg: "$preco_noite" },
-      precoStdDev: { $stdDevPop: "$preco_noite" },
-      count: { $sum: 1 },
-    },
-  },
-  { $match: { precoStdDev: { $gt: 50 } } },
-  { $sort: { precoStdDev: -1 } },
+  { $addFields: { qtdAmenidades: { $size: "$amenidades" } } },
+  { $match: { qtdAmenidades: { $gte: 2 } } },
+  { $sort: { preco_noite: 1 } },
 ]);
 ```
+
+![1769218967150](image/relatório/1769218967150.png)
 
 **10. Hosts com portfólio diversificado (múltiplos tipos)**
 
@@ -1178,98 +1150,18 @@ db.listings.aggregate([
 
 ![1769216506282](image/relatório/1769216506282.png)
 
-**11. Imóveis similares (clustering por padrões estruturais)**
+**11. Listar listings com Wi-Fi e preço superior a 200**
 
 ```javascript
-db.listings.aggregate([
-  {
-    $addFields: {
-      precoFaixa: {
-        $switch: {
-          branches: [
-            { case: { $lte: ["$preco_noite", 200] }, then: "Budget" },
-            { case: { $lte: ["$preco_noite", 350] }, then: "Médio" },
-          ],
-          default: "Premium",
-        },
-      },
-      amenidadesFaixa: {
-        $switch: {
-          branches: [
-            { case: { $lte: [{ $size: "$amenidades" }, 1] }, then: "Básico" },
-            { case: { $lte: [{ $size: "$amenidades" }, 3] }, then: "Conforto" },
-          ],
-          default: "Completo",
-        },
-      },
-    },
-  },
-  {
-    $group: {
-      _id: {
-        bairro: "$localizacao.bairro",
-        preco: "$precoFaixa",
-        amenidades: "$amenidadesFaixa",
-        tipo: "$tipo",
-      },
-      cluster: { $addToSet: "$titulo" },
-      qtdImoveis: { $sum: 1 },
-      precoMin: { $min: "$preco_noite" },
-      precoMax: { $max: "$preco_noite" },
-    },
-  },
-  { $sort: { qtdImoveis: -1 } },
-]);
+db.listings
+  .find({
+    amenidades: "Wi-Fi",
+    preco_noite: { $gt: 200 },
+  })
+  .sort({ preco_noite: 1 });
 ```
 
-**12. Oportunidades (bairros subutilizados)**
-
-```javascript
-db.listings.aggregate([
-  {
-    $lookup: {
-      from: "bookings",
-      localField: "_id",
-      foreignField: "listingId",
-      as: "reservas",
-    },
-  },
-  {
-    $group: {
-      _id: "$localizacao.bairro",
-      totalListagens: { $sum: 1 },
-      precoMedioBairro: { $avg: "$preco_noite" },
-      amenidadesMediaBairro: { $avg: { $size: "$amenidades" } },
-      tiposDisponiveis: { $addToSet: "$tipo" },
-      listagensComReserva: {
-        $sum: { $cond: [{ $gt: [{ $size: "$reservas" }, 0] }, 1, 0] },
-      },
-    },
-  },
-  {
-    $addFields: {
-      potencialCrescimento: {
-        $round: [
-          {
-            $multiply: [
-              {
-                $divide: [
-                  { $subtract: ["$totalListagens", "$listagensComReserva"] },
-                  { $max: ["$totalListagens", 1] },
-                ],
-              },
-              100,
-            ],
-          },
-          2,
-        ],
-      },
-    },
-  },
-  { $match: { potencialCrescimento: { $gt: 40 } } },
-  { $sort: { potencialCrescimento: -1 } },
-]);
-```
+![1769218993620](image/relatório/1769218993620.png)
 
 ## 7) Entrega (orientação)
 

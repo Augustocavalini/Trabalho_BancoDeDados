@@ -1,6 +1,6 @@
 # Pesquisas Analíticas (MongoDB & Neo4j)
 
-Este documento reúne um conjunto de consultas analíticas abrangentes, incluindo as que você solicitou. Total: 24 (12 MongoDB + 12 Neo4j).
+Este documento reúne um conjunto de consultas analíticas abrangentes, incluindo as que você solicitou. Total: 23 (11 MongoDB + 12 Neo4j).
 
 Como executar rapidamente:
 
@@ -13,9 +13,7 @@ Como executar rapidamente:
   docker exec -it airbnb-mongodb mongosh --username root --password password --authenticationDatabase admin
   ```
 
----
-
-## MongoDB (12 consultas)
+## MongoDB (11 consultas)
 
 1. Correlação: Amenidades x Preço
 
@@ -145,38 +143,14 @@ db.listings.aggregate([
 ]);
 ```
 
-6. Ciclo de vida (tempo até primeira reserva)
+6. Filtrar listings por faixa de preço (200-350)
 
 ```javascript
-db.listings.aggregate([
-  {
-    $lookup: {
-      from: "bookings",
-      localField: "_id",
-      foreignField: "listingId",
-      as: "bookings",
-    },
-  },
-  {
-    $addFields: {
-      primeiraReserva: { $min: "$bookings.checkin" },
-    },
-  },
-  { $match: { primeiraReserva: { $ne: null } } },
-  {
-    $group: {
-      _id: "$hostId",
-      qtdListagens: { $sum: 1 },
-      primeiraReservaMedia: { $avg: "$primeiraReserva" },
-      listadoMenos30dias: {
-        $sum: {
-          $cond: [{ $lte: [{ $dayOfMonth: "$primeiraReserva" }, 30] }, 1, 0],
-        },
-      },
-    },
-  },
-  { $sort: { primeiraReservaMedia: 1 } },
-]);
+db.listings
+  .find({
+    preco_noite: { $gte: 200, $lte: 350 },
+  })
+  .sort({ preco_noite: 1 });
 ```
 
 7. Segmentação de mercado (clusters de imóveis)
@@ -283,20 +257,13 @@ db.listings.aggregate([
 ]);
 ```
 
-9. Anomalias de pricing (imóveis com preço inconsistente)
+9. Buscar listings com mínimo de 2 amenidades ordenados por preço
 
 ```javascript
 db.listings.aggregate([
-  {
-    $group: {
-      _id: { tipo: "$tipo", bairro: "$localizacao.bairro" },
-      precoMedio: { $avg: "$preco_noite" },
-      precoStdDev: { $stdDevPop: "$preco_noite" },
-      count: { $sum: 1 },
-    },
-  },
-  { $match: { precoStdDev: { $gt: 50 } } },
-  { $sort: { precoStdDev: -1 } },
+  { $addFields: { qtdAmenidades: { $size: "$amenidades" } } },
+  { $match: { qtdAmenidades: { $gte: 2 } } },
+  { $sort: { preco_noite: 1 } },
 ]);
 ```
 
@@ -328,100 +295,16 @@ db.listings.aggregate([
 ]);
 ```
 
-11. Imóveis similares (clustering por padrões estruturais)
+11. Listar listings com Wi-Fi e preço superior a 200
 
 ```javascript
-db.listings.aggregate([
-  {
-    $addFields: {
-      precoFaixa: {
-        $switch: {
-          branches: [
-            { case: { $lte: ["$preco_noite", 200] }, then: "Budget" },
-            { case: { $lte: ["$preco_noite", 350] }, then: "Médio" },
-          ],
-          default: "Premium",
-        },
-      },
-      amenidadesFaixa: {
-        $switch: {
-          branches: [
-            { case: { $lte: [{ $size: "$amenidades" }, 1] }, then: "Básico" },
-            { case: { $lte: [{ $size: "$amenidades" }, 3] }, then: "Conforto" },
-          ],
-          default: "Completo",
-        },
-      },
-    },
-  },
-  {
-    $group: {
-      _id: {
-        bairro: "$localizacao.bairro",
-        preco: "$precoFaixa",
-        amenidades: "$amenidadesFaixa",
-        tipo: "$tipo",
-      },
-      cluster: { $addToSet: "$titulo" },
-      qtdImoveis: { $sum: 1 },
-      precoMin: { $min: "$preco_noite" },
-      precoMax: { $max: "$preco_noite" },
-    },
-  },
-  { $sort: { qtdImoveis: -1 } },
-]);
+db.listings
+  .find({
+    amenidades: "Wi-Fi",
+    preco_noite: { $gt: 200 },
+  })
+  .sort({ preco_noite: 1 });
 ```
-
-12. Oportunidades (bairros subutilizados)
-
-```javascript
-db.listings.aggregate([
-  {
-    $lookup: {
-      from: "bookings",
-      localField: "_id",
-      foreignField: "listingId",
-      as: "reservas",
-    },
-  },
-  {
-    $group: {
-      _id: "$localizacao.bairro",
-      totalListagens: { $sum: 1 },
-      precoMedioBairro: { $avg: "$preco_noite" },
-      amenidadesMediaBairro: { $avg: { $size: "$amenidades" } },
-      tiposDisponiveis: { $addToSet: "$tipo" },
-      listagensComReserva: {
-        $sum: { $cond: [{ $gt: [{ $size: "$reservas" }, 0] }, 1, 0] },
-      },
-    },
-  },
-  {
-    $addFields: {
-      potencialCrescimento: {
-        $round: [
-          {
-            $multiply: [
-              {
-                $divide: [
-                  { $subtract: ["$totalListagens", "$listagensComReserva"] },
-                  { $max: ["$totalListagens", 1] },
-                ],
-              },
-              100,
-            ],
-          },
-          2,
-        ],
-      },
-    },
-  },
-  { $match: { potencialCrescimento: { $gt: 40 } } },
-  { $sort: { potencialCrescimento: -1 } },
-]);
-```
-
----
 
 ## Neo4j (12 consultas)
 
