@@ -77,7 +77,8 @@ docker-compose logs -f
 
 ## 👥 Grupo
 
-- [Seu nome aqui]
+- Augusto De Filippo Cavalini
+- Luiz Gustavo Ferreira Nazareth
 
 ## 📝 Tema
 

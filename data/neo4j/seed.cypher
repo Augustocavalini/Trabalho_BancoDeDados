@@ -53,12 +53,10 @@ CREATE
   (b3:Booking {id: 3, checkin: date('2024-07-10'), checkout: date('2024-07-12'), total: 440}),
   (b4:Booking {id: 4, checkin: date('2024-05-15'), checkout: date('2024-05-18'), total: 840}),
   (b5:Booking {id: 5, checkin: date('2024-08-01'), checkout: date('2024-08-03'), total: 640}),
-  (b6:Booking {id: 6, checkin: date('2024-03-20'), checkout: date('2024-03-22'), total: 300}),
   (b7:Booking {id: 7, checkin: date('2024-07-15'), checkout: date('2024-07-18'), total: 1350}),
   (b8:Booking {id: 8, checkin: date('2024-09-01'), checkout: date('2024-09-04'), total: 540}),
   (b9:Booking {id: 9, checkin: date('2024-06-20'), checkout: date('2024-06-23'), total: 1200}),
   (b10:Booking {id: 10, checkin: date('2024-08-10'), checkout: date('2024-08-12'), total: 380}),
-  (b11:Booking {id: 11, checkin: date('2024-05-05'), checkout: date('2024-05-08'), total: 1650}),
   (b12:Booking {id: 12, checkin: date('2024-07-25'), checkout: date('2024-07-27'), total: 500}),
   (b13:Booking {id: 13, checkin: date('2024-04-01'), checkout: date('2024-04-03'), total: 260}),
   (b14:Booking {id: 14, checkin: date('2024-08-15'), checkout: date('2024-08-18'), total: 1140})
